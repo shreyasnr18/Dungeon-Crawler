@@ -1,0 +1,178 @@
+// AGGREGATION RELATIONSHIP
+
+CLASS Weapon
+    PRIVATE name: STRING
+    PRIVATE bonusDamage: INTEGER
+
+    PUBLIC CONSTRUCTOR(n, dmg)
+        name = n
+        bonusDamage = dmg
+    END CONSTRUCTOR
+
+    PUBLIC METHOD getBonusDamage() -> INTEGER
+        RETURN bonusDamage
+    END METHOD
+END CLASS
+
+// OOP PILLARS: ABSTRACTION & ENCAPSULATION
+
+CLASS Character (Abstract Base)
+    PRIVATE name: STRING
+    PRIVATE health: INTEGER
+    PRIVATE maxHealth: INTEGER
+
+    PUBLIC CONSTRUCTOR(n, hp)
+        name = n
+        health = hp
+        maxHealth = hp
+    END CONSTRUCTOR
+
+    PUBLIC METHOD isAlive() -> BOOLEAN
+        RETURN health > 0
+    END METHOD
+
+    PUBLIC METHOD takeDamage(dmg)
+        health = health - dmg
+        IF health < 0 THEN health = 0
+    END METHOD
+
+    PUBLIC METHOD heal(amount)
+        health = health + amount
+        IF health > maxHealth THEN health = maxHealth
+    END METHOD
+
+    PUBLIC ABSTRACT METHOD attack(target: Character)
+END CLASS
+
+// OOP PILLARS: INHERITANCE & POLYMORPHISM
+
+CLASS Warrior EXTENDS Character
+    PRIVATE equippedWeapon: Weapon POINTER // Aggregation
+
+    PUBLIC CONSTRUCTOR(n) EXTENDS Character(n, 120)
+        equippedWeapon = NULL
+    END CONSTRUCTOR
+
+    PUBLIC METHOD equipWeapon(w: Weapon POINTER)
+        equippedWeapon = w
+    END METHOD
+
+    PUBLIC OVERRIDE METHOD attack(target: Character)
+        baseDmg = 15 + RANDOM(0 TO 9)
+        IF equippedWeapon != NULL THEN
+            baseDmg = baseDmg + equippedWeapon.getBonusDamage()
+        END IF
+        CALL target.takeDamage(baseDmg)
+    END METHOD
+END CLASS
+
+CLASS Mage EXTENDS Character
+    PRIVATE mana: INTEGER
+
+    // RECURSION ALGORITHM
+
+    PRIVATE RECURSIVE METHOD castChainLightning(target: Character, dmg: FLOAT, bounceCount: INTEGER)
+        IF bounceCount <= 0 OR target.isAlive() == FALSE THEN
+            RETURN // Base Case
+        END IF
+
+        CALL target.takeDamage(dmg)
+        CALL castChainLightning(target, dmg * 0.7, bounceCount - 1) // Recursive Step
+    END METHOD
+
+    PUBLIC CONSTRUCTOR(n) EXTENDS Character(n, 80)
+        mana = 100
+    END CONSTRUCTOR
+
+    PUBLIC OVERRIDE METHOD attack(target: Character)
+        IF mana >= 30 THEN
+            mana = mana - 30
+            CALL castChainLightning(target, 25, 3)
+        ELSE
+            CALL target.takeDamage(10) // Fallback basic spell
+        END IF
+    END METHOD
+END CLASS
+
+CLASS GoblinBoss EXTENDS Character
+    PUBLIC CONSTRUCTOR() EXTENDS Character("Goblin Warlord", 90)
+    END CONSTRUCTOR
+
+    PUBLIC OVERRIDE METHOD attack(target: Character)
+        dmg = 10 + RANDOM(0 TO 11)
+        CALL target.takeDamage(dmg)
+    END METHOD
+END CLASS
+
+// COMPOSITION RELATIONSHIP
+
+CLASS Room
+    PRIVATE description: STRING
+    PRIVATE hasEnemy: BOOLEAN
+
+    PUBLIC CONSTRUCTOR(desc, enemy)
+        description = desc
+        hasEnemy = enemy
+    END CONSTRUCTOR
+END CLASS
+
+CLASS Dungeon
+    PRIVATE rooms: LIST OF Room // Composition
+
+    PUBLIC CONSTRUCTOR()
+        rooms.add(NEW Room("Dark Entrance Hall", FALSE))
+        rooms.add(NEW Room("Goblin Guard Post", TRUE))
+        rooms.add(NEW Room("Ancient Treasure Vault", TRUE))
+    END CONSTRUCTOR
+END CLASS
+
+// MAIN EXECUTION FLOW
+
+MAIN FUNCTION
+    SEED_RANDOM_GENERATOR()
+
+    CREATE legendarySword = NEW Weapon("Excalibur", 15)
+    DECLARE hero: Character POINTER = NULL
+
+    READ classChoice
+
+    IF classChoice == 1 THEN
+        CREATE warrior = NEW Warrior("Thorin")
+        CALL warrior.equipWeapon(ADDRESS_OF(legendarySword))
+        hero = warrior
+    ELSE
+        hero = NEW Mage("Gandalf")
+    END IF
+
+    CREATE dungeon = NEW Dungeon()
+
+    FOR EACH room IN dungeon.rooms DO
+        IF room.hasEnemy THEN
+            CREATE enemy = NEW GoblinBoss()
+
+            WHILE hero.isAlive() AND enemy.isAlive() DO
+                READ userAction
+                IF userAction == 1 THEN
+                    CALL hero.attack(enemy) // Polymorphism
+                ELSE IF userAction == 2 THEN
+                    CALL hero.heal(20)
+                END IF
+
+                IF enemy.isAlive() THEN
+                    CALL enemy.attack(hero)
+                END IF
+            END WHILE
+
+            IF hero.isAlive() == FALSE THEN
+                DISPLAY "Game Over"
+                FREE hero
+                EXIT PROGRAM
+            END IF
+        ELSE
+            CALL hero.heal(15)
+        END IF
+    END FOR
+
+    DISPLAY "Dungeon Cleared!"
+    FREE hero
+END MAIN

@@ -1,0 +1,41 @@
+1. Initialize the random seed using the current system time (srand(time(0))).
+2. Instantiate an independent Weapon object ("Excalibur", 15 bonus damage).
+3. Display character selection menu (1 for Warrior, 2 for Mage).
+4. Read user's class choice and instantiate character via dynamic memory allocation:
+   - If choice == 1 (Warrior): 
+     * Create Warrior object "Thorin" with 120 HP.
+     * Equip Excalibur weapon by storing its memory address (Aggregation).
+   - If choice == 2 (Mage):
+     * Create Mage object "Gandalf" with 80 HP and 100 Mana.
+5. Instantiate Dungeon object (Composition: vector automatically instantiates 3 Room objects).
+6. Iterate through each Room in the Dungeon using a FOR loop (i = 0 to roomCount - 1):
+   a. Display room number and description.
+   b. Check if the current room contains an enemy:
+   c. IF room is peaceful (no enemy):
+      - Heal hero by 15 HP (clamped to max health).
+      - Proceed to the next room.
+   d. IF room contains an enemy:
+      - Instantiate GoblinBoss object ("Goblin Warlord", 90 HP).
+      - Enter combat WHILE loop (Condition: Hero isAlive AND Enemy isAlive):
+        * Prompt user for combat action (1 for Attack, 2 for Heal).
+        * IF choice == 2 (Heal):
+          - Heal hero by 20 HP (clamped to max health).
+        * IF choice == 1 (Attack):
+          - Call polymorphic method hero->attack(enemy):
+            > IF hero is Warrior: Calculate base damage (15 + rand%10) + weapon bonus (+15), subtract from enemy HP.
+            > IF hero is Mage:
+              ~ Check if Mana >= 30:
+                + If true: Deduct 30 Mana. Call recursive castChainLightning(enemy, 25, 3).
+                + Recursion logic:
+                  - Base Case: IF bounceCount <= 0 OR enemy is dead, RETURN.
+                  - Apply current damage to enemy.
+                  - Recursively call castChainLightning(enemy, damage * 0.7, bounceCount - 1).
+                + If false (Mana < 30): Cast basic Arcane Bolt (10 fixed damage).
+        * IF enemy is still alive after hero's turn:
+          - Enemy counter-attacks hero (10 + rand%12 damage).
+      - IF hero is dead (HP == 0):
+        * Display defeat message, deallocate hero memory (delete hero), and exit program.
+      - IF enemy is dead (HP == 0):
+        * Display defeat message for enemy, mark room as cleared, and continue loop.
+7. If loop finishes with hero alive, display dungeon completion victory message.
+8. Deallocate hero memory (delete hero) and terminate program.
